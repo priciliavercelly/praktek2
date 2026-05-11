@@ -4,35 +4,39 @@ import os
 
 app = Flask(__name__)
 
-DATABASE = 'database.db'
+DATABASE = "database.db"
 
-# Membuat database
+
 def init_db():
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
 
-    cursor.execute('''
-    CREATE TABLE IF NOT EXISTS tasks (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        judul TEXT NOT NULL,
-        status TEXT NOT NULL
-    )
-    ''')
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS tasks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            judul TEXT NOT NULL,
+            status TEXT NOT NULL
+        )
+    """)
 
     conn.commit()
     conn.close()
 
-# Endpoint utama
-@app.route('/')
+
+# Jalankan database saat aplikasi mulai
+init_db()
+
+
+@app.route("/")
 def home():
     return jsonify({
         "nama_aplikasi": "API To-Do List",
         "status": "aktif",
-        "platform": os.getenv("PLATFORM_NAME", "Local")
+        "platform": os.getenv("PLATFORM_NAME", "Railway")
     })
 
-# Endpoint tampil semua tugas
-@app.route('/tasks', methods=['GET'])
+
+@app.route("/tasks", methods=["GET"])
 def get_tasks():
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
@@ -41,7 +45,6 @@ def get_tasks():
     rows = cursor.fetchall()
 
     tasks = []
-
     for row in rows:
         tasks.append({
             "id": row[0],
@@ -50,15 +53,19 @@ def get_tasks():
         })
 
     conn.close()
-
     return jsonify(tasks)
 
-# Endpoint tambah tugas
-@app.route('/tasks', methods=['POST'])
+
+@app.route("/tasks", methods=["POST"])
 def add_task():
     data = request.get_json()
 
-    judul = data['judul']
+    if not data or "judul" not in data:
+        return jsonify({
+            "message": "Judul tugas wajib diisi"
+        }), 400
+
+    judul = data["judul"]
 
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
@@ -73,18 +80,16 @@ def add_task():
 
     return jsonify({
         "message": "Tugas berhasil ditambahkan"
-    })
+    }), 201
 
-# Health check
-@app.route('/health')
+
+@app.route("/health")
 def health():
     return jsonify({
         "status": "healthy"
     })
 
-if __name__ == '__main__':
-    init_db()
 
-    port = int(os.environ.get('PORT', 5000))
-
-    app.run(host='0.0.0.0', port=port)
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
